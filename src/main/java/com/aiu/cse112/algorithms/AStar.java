@@ -16,12 +16,11 @@ import java.util.function.ToDoubleBiFunction;
  * target, often dramatically faster than Dijkstra in practice.</p>
  *
  * <p>The default heuristic is the great-circle (haversine) distance
- * between the current node and the target, which is admissible
- * whenever the edge weight is also a length in kilometers (no road
- * can be shorter than the straight line on the Earth's surface).
- * For a time-based weight, the heuristic should be
- * {@code haversine_km / v_max_kmph * 60} so it remains a valid
- * lower bound on travel time.</p>
+ * to the target, scaled by {@link #admissibleScale}. The scaling is
+ * needed because several roads in the dataset are recorded as shorter
+ * than the straight line between their endpoints, so the raw distance
+ * can overestimate the remaining cost. The scale is computed from the
+ * current edge weights, so it also works for time-based weights.</p>
  *
  * <p>When the heuristic is identically zero, A* reduces to
  * Dijkstra's algorithm — this is a standard sanity check used in
@@ -35,11 +34,27 @@ public final class AStar {
 
     private AStar() { /* static utility */ }
 
-    /** Default haversine heuristic (km). */
+    /** Raw haversine distance (km). Not admissible on this dataset unless scaled. */
     public static final ToDoubleBiFunction<Node, Node> HAVERSINE_KM = Node::haversineKm;
 
     public static ShortestPathResult run(Graph g, String source, String target) {
-        return run(g, source, target, HAVERSINE_KM);
+        double scale = admissibleScale(g);
+        return run(g, source, target, (a, b) -> scale * a.haversineKm(b));
+    }
+
+    /**
+     * Largest factor c with {@code c * haversine(u, v) <= weight(u, v)} on every edge.
+     * By the triangle inequality the scaled distance is then admissible and consistent.
+     */
+    public static double admissibleScale(Graph g) {
+        double scale = Double.POSITIVE_INFINITY;
+        for (String u : g.vertexIds()) {
+            for (Edge e : g.neighbors(u)) {
+                double km = g.node(u).haversineKm(g.node(e.dst()));
+                if (km > 0) scale = Math.min(scale, e.weight() / km);
+            }
+        }
+        return Double.isInfinite(scale) ? 0.0 : scale;
     }
 
     public static ShortestPathResult run(Graph g, String source, String target,

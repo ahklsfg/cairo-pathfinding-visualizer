@@ -43,10 +43,9 @@ public final class Node {
     /**
      * Great-circle distance to another node, in kilometers.
      *
-     * <p>Used as the default A* heuristic. It is admissible whenever
-     * the edge weight is also a length in kilometers, because no
-     * road can be shorter than the straight line between its
-     * endpoints on the Earth's surface.</p>
+     * <p>Basis of the default A* heuristic. {@code AStar} scales it,
+     * because some roads in the dataset are recorded as shorter than
+     * the straight line between their endpoints.</p>
      */
     public double haversineKm(Node other) {
         final double R = 6371.0; // Earth radius in km

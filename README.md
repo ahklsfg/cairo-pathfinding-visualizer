@@ -1,177 +1,79 @@
-# 🚦 Cairo Transportation Optimizer
+<p align="center">
+  <img src="docs/banner.svg" width="100%" alt="Cairo Pathfinding Visualizer: the 25-node network with the route from Downtown Cairo to Helwan highlighted" />
+</p>
 
-> **CSE112 — Design & Analysis of Algorithms**
-> Alamein International University, Faculty of Computer Science & Engineering
+Watch Dijkstra, A*, Bellman-Ford and Floyd-Warshall solve the same route on a 25-node model of Cairo's road network. The algorithms are written twice from scratch: in Java for the analysis, and in JavaScript for the animated web app.
 
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Vercel-black?style=for-the-badge)](https://algo-homd11.vercel.app)
-[![Docker](https://img.shields.io/badge/🐳_Docker-Ready-2496ED?style=for-the-badge)](https://hub.docker.com)
-[![TensorFlow.js](https://img.shields.io/badge/🤖_TensorFlow.js-ML_Prediction-FF6F00?style=for-the-badge)](https://www.tensorflow.org/js)
+**Team coursework, spring 2026** · CSE112 Design and Analysis of Algorithms, Alamein International University · corrected and re-tested in December 2026
 
-An interactive web-based visualization of shortest-path algorithms on Cairo's real transportation network, featuring **ML-powered traffic congestion prediction**, **side-by-side algorithm race animation**, and a comprehensive theoretical analysis.
+**[Theoretical analysis](THEORETICAL_ANALYSIS.md)** · [Benchmarks](results/benchmark_results.md) · [Demo of the original version](https://algo-gules.vercel.app)
 
----
+## What it does
 
-## 🌐 Live Demo
+- **Algorithm race:** pick two places and watch up to five algorithms explore the network step by step.
+- **Theory and proof:** a written analysis with a correctness proof, complexity bounds and transport-specific changes to Dijkstra.
+- **Traffic model demo:** a small TensorFlow.js network fitted in the browser. It is tested on the values it learned from, so it shows how the tool works, not forecasting accuracy.
 
-👉 **[algo-homd11.vercel.app](https://algo-gules.vercel.app/)**
+## Results
 
-The entire app runs client-side in your browser — no backend needed.
+Nodes explored from Downtown Cairo to Helwan in the web app. All five find the same 21.2 km route.
 
----
+| Algorithm | Complexity | Nodes explored | Operations |
+|:---|:---|---:|---:|
+| **A* (scaled heuristic)** | O((V + E) log V) | **14** | **39** |
+| Dijkstra, binary heap | O((V + E) log V) | 19 | 50 |
+| Dijkstra, array | O(V²) | 19 | 50 |
+| Bellman-Ford | O(V · E) | 25 | 105 |
+| Floyd-Warshall (all pairs) | O(V³) | 25 | 15,625 |
 
-## ✨ Features
+Across all 600 source-target pairs, A* explores **31% fewer nodes** than Dijkstra on average.
 
-### 🏁 Algorithm Race Visualizer
-Side-by-side animated comparison of **Dijkstra's Algorithm** vs **A* Search** on the Cairo network. Watch in real-time as both algorithms explore the graph — A* typically settles **77% fewer nodes** thanks to its haversine heuristic.
+## The bug worth knowing about
 
-### 🤖 ML Traffic Prediction
-A **TensorFlow.js neural network** (3-layer dense model) trained in-browser on temporal traffic data from 28 roads × 4 time periods (112 samples). Select any road and time of day to predict congestion levels.
+The original A* used straight-line distance as its heuristic. That is only safe if no road is shorter than the straight line between its ends. In this dataset, 15 of the 35 roads are.
 
-### 📡 Interactive Network Graph
-Canvas-rendered visualization of Cairo's 25-node transportation network with real geographic coordinates, color-coded by district type (Residential, Business, Mixed, Industrial, Facility).
+| | Original | Corrected |
+|:---|---:|---:|
+| Pairs where A* missed the shortest route | 9 of 600 | **0 of 600** |
+| Average saving over Dijkstra | 46% | 31% |
 
-### 📊 Benchmark Dashboard
-Empirical performance comparison of all 5 implemented algorithms with complexity analysis and bar charts.
+The old tests passed because they tried only four starting points. The fix scales the heuristic by the smallest ratio of road length to straight-line distance (0.597), which makes it a true lower bound again. The tests now cover every pair. Part of the original speed came from skipping work that was needed for a correct answer.
 
----
+## Run it
 
-## 🗂️ Repository Layout
+**Web app:** open `webapp/index.html` in a browser. The traffic demo needs internet access to load TensorFlow.js.
 
-```
-algo/
-├── webapp/                          — Interactive web frontend (static site)
-│   ├── index.html                   — Single-page app
-│   ├── style.css                    — Dark-mode glassmorphism design
-│   ├── data.js                      — Cairo network data from CSVs
-│   ├── algorithms.js                — Dijkstra & A* (step-by-step)
-│   └── app.js                       — UI, canvas, race animation, ML model
-├── Dockerfile                       — Multi-stage Docker build (Maven + nginx)
-├── docker-compose.yml               — One-command container startup
-├── vercel.json                      — Vercel deployment config
-├── .github/workflows/deploy.yml     — GitHub Pages CI/CD
-├── README.md                        — This file
-├── THEORETICAL_ANALYSIS.md          — Full theoretical analysis document
-├── pom.xml                          — Maven build configuration
-├── build.sh                         — Plain javac build (no internet needed)
-├── data/                            — Cairo dataset (CSV files)
-│   ├── neighborhoods.csv
-│   ├── facilities.csv
-│   ├── existing_roads.csv
-│   ├── potential_roads.csv
-│   ├── traffic_flow.csv
-│   ├── metro_lines.csv
-│   ├── bus_routes.csv
-│   └── public_transport_demand.csv
-├── src/main/java/com/aiu/cse112/
-│   ├── Main.java                    — CLI demo
-│   ├── CorrectnessRunner.java       — Cross-algorithm tests
-│   ├── algorithms/
-│   │   ├── DijkstraArray.java       — O(V²) classical
-│   │   ├── DijkstraHeap.java        — O((V+E) log V) binary-heap
-│   │   ├── DijkstraTransport.java   — Transport-modified variant
-│   │   ├── AStar.java               — A* with haversine heuristic
-│   │   ├── BellmanFord.java         — Comparison baseline
-│   │   └── FloydWarshall.java       — All-pairs comparison
-│   ├── graph/
-│   │   ├── Node.java, Edge.java, Graph.java
-│   ├── io/
-│   │   └── DataLoader.java
-│   └── benchmark/
-│       └── PerformanceBenchmark.java
-└── results/
-    └── benchmark_results.md
-```
-
----
-
-## 🚀 Quick Start
-
-### Option 1: Live Demo (zero setup)
-Visit **[algo-homd11.vercel.app](https://algo-homd11.vercel.app)**
-
-### Option 2: Run Locally
-```bash
-# Just open the webapp in your browser
-open webapp/index.html
-# Or use any static server:
-npx serve webapp
-```
-
-### Option 3: Docker 🐳
-```bash
-docker-compose up --build
-# App available at http://localhost:8080
-```
-
-### Option 4: Java CLI
-```bash
-# Maven
-mvn package
-java -jar target/algo-1.0.0.jar
-
-# Or plain javac (no internet)
-chmod +x build.sh && ./build.sh
-java -cp out com.aiu.cse112.Main
-```
-
----
-
-## 🤖 ML Model Details
-
-| Property | Value |
-|---|---|
-| Framework | TensorFlow.js (runs in browser) |
-| Training Data | `traffic_flow.csv` — 28 roads × 4 time periods = 112 samples |
-| Architecture | Dense(32, ReLU) → Dense(16, ReLU) → Dense(1, sigmoid) |
-| Input Features | One-hot road encoding + normalized time period |
-| Training | 100 epochs, Adam optimizer, MSE loss |
-| Training Time | ~2 seconds in-browser |
-
----
-
-## 🐳 Docker
-
-The project is fully containerized:
+**Java, no Maven needed (JDK 17 or newer):**
 
 ```bash
-# Build and run
-docker build -t cairo-transport .
-docker run -p 8080:80 cairo-transport
-
-# Or with docker-compose
-docker-compose up --build
+bash build.sh
+java -cp out com.aiu.cse112.Main                        # demo
+java -ea -cp out com.aiu.cse112.CorrectnessRunner       # 8 checks
 ```
 
-The Dockerfile uses a multi-stage build:
-1. **Stage 1**: Maven builds the Java project
-2. **Stage 2**: nginx:alpine serves the static web app
+**Web app tests:**
 
----
+```bash
+node tests/webapp.test.js
+```
 
-## 📈 Empirical Highlights
+**Docker:** `docker compose up --build`, then open http://localhost:8080
 
-| Scenario | Best Algorithm | Why |
-|---|---|---|
-| SSSP on Cairo network | Dijkstra (binary heap) | O((V+E) log V) beats array and Bellman-Ford |
-| Point-to-point query | A* (haversine) | 6× fewer pops than full SSSP |
-| All-pairs (V = 25) | Floyd-Warshall | Constant factor wins at small V |
-| All-pairs (V ≫ 100) | V × Dijkstra | Asymptotic advantage kicks in |
+## Data and limits
 
----
+- The network has 15 neighborhoods, 10 facilities and 28 roads from the course dataset. The web app adds 7 short links so that every facility can be reached, so its counts differ from the Java ones.
+- Road lengths are course data, not surveyed distances. That is why some are shorter than a straight line.
+- With 25 nodes, wall-clock times mostly reflect overhead. Compare the operation counts instead.
 
-## 🛠️ Tech Stack
+## Repository map
 
-- **Backend**: Java 17 (Maven)
-- **Frontend**: Vanilla HTML/CSS/JS + Canvas API
-- **ML**: TensorFlow.js
-- **Containerization**: Docker + nginx
-- **Deployment**: Vercel (static site)
-- **CI/CD**: GitHub Actions
+| Path | Contents |
+|:---|:---|
+| [`src/main/java/`](src/main/java/com/aiu/cse112) | Java algorithms, graph model, data loader and benchmark |
+| [`webapp/`](webapp) | Browser app in plain HTML, CSS and JavaScript |
+| [`tests/`](tests), [`src/test/`](src/test) | Web app and Java tests |
+| [`data/`](data) | Network and traffic tables (CSV) |
 
----
+## Team
 
-## 👨‍💻 Authors
-
-CSE112 Design & Analysis of Algorithms — Alamein International University
-
-Source code provided for academic/educational use as part of CSE112 coursework.
+Built by [Ahmed Yasser](https://github.com/Homd11), [Mohamed Mostafa Awad Bekhit](https://github.com/mufargella), [Marawan Khaled](https://github.com/marawankhaled77) and [Ahmed Khaled](https://github.com/ahklsfg). The original repository is [Homd11/algo](https://github.com/Homd11/algo), and its commit history is kept here.

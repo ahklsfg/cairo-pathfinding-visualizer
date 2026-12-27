@@ -377,7 +377,7 @@ A* maintains the same priority queue as Dijkstra but orders entries by `f(v) = g
 
 > **Theorem (Hart, Nilsson, Raphael 1968).** If h is *admissible* — i.e. h(v) ≤ δ(v, t) for every v — then A* returns an optimal s → t path. If h is also *consistent* — i.e. h(u) ≤ w(u, v) + h(v) for every edge — then A* never re-opens a closed vertex (so its work is bounded just like Dijkstra's).
 
-**For Cairo:** with the haversine-distance heuristic h(v) = greatCircleDistance(v, t) and an edge weight equal to road distance in km, h is admissible because no road can be shorter than the great-circle line between its endpoints. This is implemented in [`AStar.java`](src/main/java/com/aiu/cse112/algorithms/AStar.java).
+**For Cairo:** with the haversine-distance heuristic h(v) = greatCircleDistance(v, t) and an edge weight equal to road distance in km, the raw distance is **not** admissible on this dataset: 13 of the 28 roads are recorded as shorter than the great-circle line between their endpoints (for example 2 → 3 is 5.9 km against 9.9 km). Used as is, it returned a longer route for some pairs, such as 6 → 12 (24.4 km instead of 22.4 km). We therefore scale it by c, the smallest ratio of road length to great-circle length over all roads (c ≈ 0.597). Then c · h(u) ≤ w(u, v) + c · h(v) for every road, by the triangle inequality, so the scaled heuristic is consistent and A* is optimal. This is implemented in [`AStar.java`](src/main/java/com/aiu/cse112/algorithms/AStar.java).
 
 **Empirical comparison** (3 → 12, our worked example):
 
@@ -385,10 +385,10 @@ A* maintains the same priority queue as Dijkstra but orders entries by `f(v) = g
 Dijkstra (array):                d=21.20  relax=28  pops=19
 Dijkstra (heap):                 d=21.20  relax=28  pops=19
 Dijkstra (transport, early exit):d=21.20  relax=24  pops=13
-A* (haversine):                  d=21.20  relax=10  pops=3
+A* (scaled haversine):           d=21.20  relax=29  pops=9
 ```
 
-A* settles only **3 vertices** vs 19 for full SSSP — a 6× reduction in pops. The benefit grows with graph size: on a continental road network A* with the haversine heuristic typically expands ~1 % of what Dijkstra does.
+A* settles **9 vertices** vs 13 for Dijkstra with early exit and 19 for full SSSP. An earlier version reported 3, but that figure came from the unscaled heuristic, which does not guarantee the shortest route here.
 
 When h ≡ 0 the heuristic is trivially admissible and A* degenerates exactly to Dijkstra. So A* is, formally, a *generalization* of Dijkstra.
 
@@ -420,7 +420,7 @@ The decision tree we use in the transportation system:
                    └── no  → Bellman-Ford or specialized algorithm
 ```
 
-For routing inside Cairo at runtime, Dijkstra (heap) and A* are both correct; A* is preferable when a single (s, t) pair is queried and the haversine heuristic is admissible.
+For routing inside Cairo at runtime, Dijkstra (heap) and A* are both correct; A* is preferable when a single (s, t) pair is queried and the heuristic is admissible, which is why ours is scaled (§6.3).
 
 ---
 
@@ -523,10 +523,10 @@ All numbers are produced by [`PerformanceBenchmark.java`](src/main/java/com/aiu/
 | ---------------------------------------- | ---------------: | ---------------: | ------: |
 | Dijkstra (binary heap, full SSSP)        |            12.22 |               28 |      19 |
 | Dijkstra (transport, early exit)         |            17.81 |               25 |      17 |
-| A* (haversine heuristic)                 |            15.25 |               33 |      11 |
+| A* (scaled haversine heuristic)          |     not re-timed |               47 |      16 |
 
 * **Early exit** trims pops from 19 to 17 and relaxations from 28 to 25 — modest because 13 → 7 is a long route across the whole network. Wall time goes up because of the per-call overhead of `setWeightFunction`; a production system would cache the weight assignment.
-* **A\*** more than halves the pop count (19 → 11), the most informative measure. It shows more relaxations (33 vs 28) because lazy deletion adds extra heap entries when a node is reached by multiple admissible paths; this is the standard A* trade-off.
+* **A\*** settles 16 vertices, one fewer than early-exit Dijkstra. The gain is small because the safe heuristic is weak on this dataset. It shows more relaxations (47 vs 28) because lazy deletion adds extra heap entries when a node is reached by multiple admissible paths; this is the standard A* trade-off.
 
 ### 8.3 All-pairs queries
 

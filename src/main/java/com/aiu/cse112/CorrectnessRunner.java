@@ -89,7 +89,7 @@ public final class CorrectnessRunner {
     }
 
     private static void aStarEqualsDijkstra(Graph g) {
-        for (String src : List.of("3", "13", "7", "12")) {
+        for (String src : g.vertexIds()) {
             var d = DijkstraHeap.run(g, src);
             for (String tgt : g.vertexIds()) {
                 if (src.equals(tgt)) continue;

@@ -285,7 +285,11 @@ class RaceController {
         </div>
       `
       grid.appendChild(panel)
+    })
 
+    // Size the canvases only after every panel is in place, so widths are final
+    this.algorithms.forEach(id => {
+      const algo = ALGORITHMS[id]
       const canvas = setupCanvas(`canvas-${id}`, canvasHeight)
       if (canvas) {
         this.canvases[id] = canvas
@@ -482,27 +486,30 @@ function startRace() {
 }
 
 // ── Benchmark Charts ────────────────────────────────────
+// Measured live on Downtown (3) to Helwan (12), never typed in by hand
+function benchData(measure) {
+  const labels = {
+    dijkstraArray: 'Dijkstra\n(Array)',
+    dijkstraHeap: 'Dijkstra\n(Heap)',
+    astar: 'A*',
+    bellmanFord: 'Bellman\nFord'
+  }
+  return Object.entries(labels).map(([id, label]) => ({
+    label,
+    val: measure(ALGO_RUNNERS[id]('3', '12')),
+    col: ALGORITHMS[id].color
+  }))
+}
+
 function drawBenchCharts() {
   const c1 = setupCanvas('benchChart1', 200)
   if (c1) {
-    const data1 = [
-      { label: 'Dijkstra\n(Array)', val: 19, col: '#6366f1' },
-      { label: 'Dijkstra\n(Heap)', val: 12, col: '#8b5cf6' },
-      { label: 'A*', val: 3, col: '#10b981' },
-      { label: 'Bellman\nFord', val: 25, col: '#f59e0b' }
-    ]
-    drawBarChart(c1.ctx, c1.w, c1.h, data1)
+    drawBarChart(c1.ctx, c1.w, c1.h, benchData(r => r.steps.filter(s => s.type === 'settle').length))
   }
 
   const c2 = setupCanvas('benchChart2', 200)
   if (c2) {
-    const data2 = [
-      { label: 'Dijkstra\n(Array)', val: 28, col: '#6366f1' },
-      { label: 'Dijkstra\n(Heap)', val: 22, col: '#8b5cf6' },
-      { label: 'A*', val: 10, col: '#10b981' },
-      { label: 'Bellman\nFord', val: 56, col: '#f59e0b' }
-    ]
-    drawBarChart(c2.ctx, c2.w, c2.h, data2)
+    drawBarChart(c2.ctx, c2.w, c2.h, benchData(r => r.ops))
   }
 }
 
@@ -542,6 +549,11 @@ let mlMaxFlow = 1
 async function trainModel() {
   const status = document.getElementById('mlStatus')
   if (!status) return
+
+  if (typeof tf === 'undefined') {
+    status.textContent = 'TensorFlow.js could not be loaded, so prediction is unavailable'
+    return
+  }
 
   status.textContent = 'Training neural network...'
 
