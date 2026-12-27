@@ -69,14 +69,13 @@ public class AlgorithmCorrectnessTest {
     }
 
     /**
-     * A* with the haversine heuristic must produce the optimal
-     * distance for any point-to-point query. The heuristic is
-     * admissible because the haversine distance is a lower bound
-     * on the road distance between two points.
+     * A* with the scaled haversine heuristic must produce the optimal
+     * distance for every point-to-point query. Checking all sources
+     * matters: the unscaled version passed on a hand-picked few.
      */
     @Test
     void aStarMatchesDijkstraOnPointToPoint() {
-        for (String src : List.of("3", "13", "7", "12")) {
+        for (String src : G.vertexIds()) {
             ShortestPathResult d = DijkstraHeap.run(G, src);
             for (String tgt : G.vertexIds()) {
                 if (src.equals(tgt)) continue;

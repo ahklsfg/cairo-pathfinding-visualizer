@@ -233,6 +233,19 @@ function haversineDistance(a, b) {
   return 2 * R * Math.asin(Math.sqrt(x))
 }
 
+/**
+ * Largest factor that keeps the heuristic a lower bound on every road.
+ * 15 of the 35 roads are recorded as shorter than the straight line between
+ * their endpoints, so the raw haversine distance can overestimate the cost
+ * and make A* return a longer route. Scaling it restores the guarantee.
+ */
+const HEURISTIC_SCALE = Math.min(...EDGES.map(e =>
+  e.dist / haversineDistance(NODE_MAP[e.from], NODE_MAP[e.to])))
+
+function heuristic(a, b) {
+  return HEURISTIC_SCALE * haversineDistance(a, b)
+}
+
 function astarSteps(source, target) {
   const gScore = {}
   const prev = {}
@@ -250,7 +263,7 @@ function astarSteps(source, target) {
   gScore[source] = 0
 
   const pq = new MinHeap()
-  pq.push({ k: haversineDistance(NODE_MAP[source], targetNode), v: source })
+  pq.push({ k: heuristic(NODE_MAP[source], targetNode), v: source })
 
   while (pq.size > 0) {
     const { v: u } = pq.pop()
@@ -269,7 +282,7 @@ function astarSteps(source, target) {
         gScore[e.to] = tent
         prev[e.to] = u
         pq.push({
-          k: tent + haversineDistance(NODE_MAP[e.to], targetNode),
+          k: tent + heuristic(NODE_MAP[e.to], targetNode),
           v: e.to
         })
         steps.push({ node: e.to, type: 'relax', dist: tent, ops })
@@ -361,7 +374,8 @@ function bellmanFordSteps(source, target) {
     steps,
     path,
     totalDist: hasNegativeCycle ? -Infinity : dist[target],
-    hasNegativeCycle
+    hasNegativeCycle,
+    ops
   }
 }
 

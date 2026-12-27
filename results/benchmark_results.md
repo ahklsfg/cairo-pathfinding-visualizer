@@ -8,25 +8,25 @@ All numbers below are *medians* over 1000 runs.
 
 | Algorithm | Median time (μs) | Edge relaxations | PQ extractions |
 |---|---:|---:|---:|
-| Dijkstra (array) | 26.90 | 28 | 19 |
-| Dijkstra (binary heap) | 10.60 | 28 | 19 |
-| Dijkstra (transport) | 19.20 | 28 | 19 |
-| Bellman-Ford | 17.50 | 224 | n/a |
+| Dijkstra (array) | 25.44 | 28 | 19 |
+| Dijkstra (binary heap) | 10.90 | 28 | 19 |
+| Dijkstra (transport) | 12.93 | 28 | 19 |
+| Bellman-Ford | 13.64 | 224 | n/a |
 
 ## 2) Point-to-Point: source = 13 (New Admin. Capital), target = 7 (6th October)
 
 | Algorithm | Median time (μs) | Edge relaxations | PQ extractions |
 |---|---:|---:|---:|
-| Dijkstra (binary heap, full SSSP) | 8.00 | 28 | 19 |
-| Dijkstra (transport, early exit) | 8.10 | 25 | 17 |
-| A* (haversine heuristic) | 7.80 | 33 | 11 |
+| Dijkstra (binary heap, full SSSP) | 6.26 | 28 | 19 |
+| Dijkstra (transport, early exit) | 9.90 | 25 | 17 |
+| A* (haversine heuristic) | 36.23 | 47 | 16 |
 
 ## 3) All-Pairs Shortest Paths
 
 | Algorithm | Median time (μs) | Operations |
 |---|---:|---:|
-| Dijkstra-heap × V | 107.90 | 532 relax, 367 pops |
-| Floyd-Warshall | 30.90 | 7450 updates |
+| Dijkstra-heap × V | 198.90 | 532 relax, 367 pops |
+| Floyd-Warshall | 39.11 | 7450 updates |
 
 ## 4) Effect of Weight Function on Optimal Route (3 → 13)
 
